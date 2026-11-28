@@ -282,8 +282,7 @@ def get_macro_events(country=None, impact=None):
 
 def get_dock_economic_events():
     """
-    Format up-to-date events grouped by country for the Market Dock component.
-    Matches Screenshots 1, 2, 3 with live up-to-date schedule.
+    Format upcoming macro economic events grouped by country for the Market Dock sidebar.
     """
     kenya_events = [e for e in MACRO_ECONOMIC_EVENTS if e['country_code'] == 'kenya']
     usa_events = [e for e in MACRO_ECONOMIC_EVENTS if e['country_code'] == 'usa']

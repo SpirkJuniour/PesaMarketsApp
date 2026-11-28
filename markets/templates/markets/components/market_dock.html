@@ -1,7 +1,4 @@
-<!-- ========================================== -->
-<!-- MARKET DOCK / RIGHT RAIL COMPONENT         -->
-<!-- Matches design in Screenshots 1, 2, 3      -->
-<!-- ========================================== -->
+<!-- MARKET DOCK / RIGHT RAIL COMPONENT -->
 <aside class="hidden xl:flex flex-col w-80 2xl:w-88 flex-shrink-0 bg-white dark:bg-[#121214] border-l border-[#EBEBEB] dark:border-neutral-800/80 overflow-y-auto text-xs z-20 select-none custom-dock-scroll sticky top-[117px] h-[calc(100vh-117px)] self-start"
        x-data="marketDockController()">
 
@@ -80,7 +77,7 @@
             </div>
         </section>
 
-        <!-- 3. Portfolios (Screenshot 1) -->
+        <!-- 3. Portfolios -->
         <section class="p-4 text-center" x-show="showSection('portfolios')">
             <h3 class="font-extrabold text-xs text-neutral-900 dark:text-white text-left mb-3 tracking-tight">Portfolios</h3>
             
@@ -115,7 +112,7 @@
             {% endif %}
         </section>
 
-        <!-- 4. Recently viewed (Screenshot 1) -->
+        <!-- 4. Recently viewed -->
         <section class="p-4" x-show="showSection('recently_viewed')">
             <h3 class="font-extrabold text-xs text-neutral-900 dark:text-white mb-3 tracking-tight">Recently viewed</h3>
             
@@ -152,7 +149,7 @@
             </div>
         </section>
 
-        <!-- 5. Top gainers (Screenshot 1) -->
+        <!-- 5. Top gainers -->
         <section class="p-4" x-show="showSection('gainers')">
             <h3 class="font-extrabold text-xs text-neutral-900 dark:text-white mb-3 tracking-tight">Top gainers</h3>
             
@@ -189,7 +186,7 @@
             </div>
         </section>
 
-        <!-- 6. Top losers (Screenshot 2) -->
+        <!-- 6. Top losers -->
         <section class="p-4" x-show="showSection('losers')">
             <h3 class="font-extrabold text-xs text-neutral-900 dark:text-white mb-3 tracking-tight">Top losers</h3>
             
@@ -231,7 +228,7 @@
             </div>
         </section>
 
-        <!-- 7. Most active (Screenshot 2) -->
+        <!-- 7. Most active -->
         <section class="p-4" x-show="showSection('active')">
             <h3 class="font-extrabold text-xs text-neutral-900 dark:text-white mb-3 tracking-tight">Most active</h3>
             
@@ -268,7 +265,7 @@
             </div>
         </section>
 
-        <!-- 8. Top economic events (Screenshot 2) -->
+        <!-- 8. Top economic events -->
         <section class="p-4" x-show="showSection('economic')">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="font-extrabold text-xs text-neutral-900 dark:text-white tracking-tight">Top economic events</h3>
@@ -302,7 +299,7 @@
                 </div>
             </div>
 
-            <!-- Empty State (Matches Screenshot 2 when selected country has no immediate release) -->
+            <!-- Empty State when selected country has no immediate release -->
             <div x-show="getEventsForCountry().length === 0" class="py-6 px-2 text-center">
                 <i class="far fa-calendar text-2xl text-neutral-400 mb-2 block"></i>
                 <p class="text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed mb-4">
@@ -352,7 +349,7 @@
             </div>
         </section>
 
-        <!-- 9. Earnings events (Screenshots 2 & 3) -->
+        <!-- 9. Earnings events -->
         <section class="p-4" x-show="showSection('earnings')">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="font-extrabold text-xs text-neutral-900 dark:text-white tracking-tight">Earnings events</h3>

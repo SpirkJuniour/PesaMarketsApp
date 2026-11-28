@@ -252,7 +252,7 @@ MOST_ACTIVE = [
 
 ECONOMIC_EVENTS = {
     "kenya": [
-        # Kenya starts empty to match screenshot, with toggle to view all
+        # Populated dynamically from the events schedule service when releases are active
     ],
     "usa": [
         {
