@@ -3,15 +3,6 @@
 PesaMarkets is a Django-based multi-asset financial intelligence terminal, portfolio management platform, and OpenAPI-documented REST API service covering the Nairobi Securities Exchange (NSE), global equity exchanges, commodities, Treasury Bills, and Sovereign Bonds.
 
 ---
-## Technology Stack
-
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![Django](https://img.shields.io/badge/Django_6.1-092E20?style=for-the-badge&logo=django&logoColor=white)
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
-![Alpine.js](https://img.shields.io/badge/Alpine.js-8BC0D0?style=for-the-badge&logo=alpine.js&logoColor=black)
-![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 
 ## Core Capabilities
 
@@ -38,10 +29,13 @@ PesaMarkets is a Django-based multi-asset financial intelligence terminal, portf
 
 ## Technology Stack
 
-- **Backend**: Django `6.1.3`, ASGI/WSGI (`asgiref==3.13.0`), SQLite (default local)
-- **Frontend**: Django Templates, Tailwind CSS, Alpine.js, Chart.js, FontAwesome
-- **Static Serving**: WhiteNoise (`whitenoise==6.12.0`)
-- **Reporting & Parsing**: ReportLab (`5.1.2`), OpenPyXL (`3.1.5`), Feedparser (`6.0.14`), Pillow (`13.0.0`)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django_6.1-092E20?style=for-the-badge&logo=django&logoColor=white)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Alpine.js](https://img.shields.io/badge/Alpine.js-8BC0D0?style=for-the-badge&logo=alpine.js&logoColor=black)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 
 ---
 
