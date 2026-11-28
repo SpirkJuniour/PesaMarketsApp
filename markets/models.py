@@ -110,9 +110,15 @@ class UserProfile(models.Model):
     industry = models.CharField(max_length=100, blank=True, default='')
     preferred_currency = models.CharField(max_length=5, default='USD')
     kyc_verified = models.BooleanField(default=False)
+    kyc_document_type = models.CharField(max_length=50, blank=True, default='')
+    kyc_document_number = models.CharField(max_length=80, blank=True, default='')
+    kyc_submitted_at = models.DateTimeField(null=True, blank=True)
     is_flagged = models.BooleanField(default=False)
     flag_reason = models.CharField(max_length=255, blank=True, default='')
     otp_enabled = models.BooleanField(default=True)
+    notify_price_alerts = models.BooleanField(default=True)
+    notify_order_receipts = models.BooleanField(default=True)
+    notify_market_news = models.BooleanField(default=True)
     auth_provider = models.CharField(max_length=20, choices=AUTH_PROVIDER_CHOICES, default='credentials')
     created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True, null=True, blank=True)
@@ -453,6 +459,94 @@ class EventReminder(models.Model):
     def __str__(self):
         return f"Reminder: {self.event_title} ({self.event_date}) -> {self.email}"
 
+
+class Notification(models.Model):
+    """Real-time user notifications for order executions, price alerts, KYC, and market briefs."""
+    CATEGORY_CHOICES = (
+        ('ORDER', 'Order Execution'),
+        ('PRICE', 'Price Alert'),
+        ('NEWS', 'Market Intelligence'),
+        ('SECURITY', 'Account & Security'),
+        ('SYSTEM', 'Platform Notice'),
+    )
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='notifications')
+    title = models.CharField(max_length=180)
+    message = models.TextField()
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='SYSTEM')
+    symbol = models.CharField(max_length=20, blank=True, default='')
+    link = models.CharField(max_length=255, blank=True, default='')
+    is_read = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"[{self.category}] {self.title} -> {self.user.username}"
+
+
+class SupportTicket(models.Model):
+    """Customer & institutional support desk ticket tracking."""
+    STATUS_CHOICES = (
+        ('OPEN', 'Open'),
+        ('IN_PROGRESS', 'In Progress'),
+        ('RESOLVED', 'Resolved'),
+    )
+    PRIORITY_CHOICES = (
+        ('LOW', 'Low'),
+        ('NORMAL', 'Normal'),
+        ('HIGH', 'High'),
+        ('URGENT', 'Urgent'),
+    )
+    CATEGORY_CHOICES = (
+        ('TRADING', 'Order & Execution Desk'),
+        ('DEPOSIT', 'Deposits, M-PESA & Custody'),
+        ('ACCOUNT', 'Account, 2FA & KYC'),
+        ('API', 'Developer & REST API'),
+        ('GENERAL', 'General Inquiry'),
+    )
+    reference = models.CharField(max_length=32, unique=True, blank=True)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='support_tickets')
+    name = models.CharField(max_length=120)
+    email = models.EmailField()
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='GENERAL')
+    priority = models.CharField(max_length=15, choices=PRIORITY_CHOICES, default='NORMAL')
+    subject = models.CharField(max_length=200)
+    message = models.TextField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='OPEN', db_index=True)
+    admin_notes = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = f"TKT-{secrets.token_hex(4).upper()}"
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.reference} - {self.subject} ({self.status})"
+
+
+class NewsBookmark(models.Model):
+    """User saved reading list for syndicated market intelligence articles."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='bookmarked_articles')
+    story_id = models.IntegerField(db_index=True)
+    title = models.CharField(max_length=255, blank=True, default='')
+    source = models.CharField(max_length=120, blank=True, default='')
+    url = models.CharField(max_length=500, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        unique_together = ('user', 'story_id')
+
+    def __str__(self):
+        return f"{self.user.username} bookmarked #{self.story_id}"
+
+
 # Signals to guarantee defaults
 @receiver(post_save, sender=User)
 def create_user_defaults(sender, instance, created, **kwargs):
@@ -466,6 +560,6 @@ def create_user_defaults(sender, instance, created, **kwargs):
             user=instance, 
             defaults={'name': 'Primary Watchlist'}
         )
-        default_assets = Asset.objects.filter(symbol__in=['SCOM', 'EQTY', 'AAPL', 'NVDA', 'BTC'])
+        default_assets = Asset.objects.filter(symbol__in=['SCOM', 'EQTY', 'AAPL', 'NVDA'])
         if default_assets.exists():
             watchlist.assets.set(default_assets)

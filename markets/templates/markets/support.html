@@ -19,13 +19,13 @@
 
     <!-- Quick Help Tiles -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white dark:bg-dark-850 p-6 rounded-3xl border border-slate-200/80 dark:border-dark-750 shadow-xs text-center">
-            <div class="w-12 h-12 rounded-2xl bg-[#4169E1]/10 text-[#4169E1] flex items-center justify-center text-xl mx-auto mb-3">
+        <a href="{% url 'api_docs' %}" class="block bg-white dark:bg-dark-850 p-6 rounded-3xl border border-slate-200/80 dark:border-dark-750 hover:border-[#4169E1] shadow-xs text-center transition-colors group">
+            <div class="w-12 h-12 rounded-2xl bg-[#4169E1]/10 text-[#4169E1] flex items-center justify-center text-xl mx-auto mb-3 group-hover:scale-105 transition-transform">
                 <i class="fas fa-book-open"></i>
             </div>
-            <h3 class="font-bold text-sm text-slate-900 dark:text-white">API Documentation</h3>
-            <p class="text-xs text-slate-400 mt-1">Endpoints for quotes, orders, and websockets.</p>
-        </div>
+            <h3 class="font-bold text-sm text-slate-900 dark:text-white group-hover:text-[#4169E1] transition-colors">API Documentation &rarr;</h3>
+            <p class="text-xs text-slate-400 mt-1">Interactive OpenAPI explorer for quotes, orders &amp; portfolios.</p>
+        </a>
 
         <div class="bg-white dark:bg-dark-850 p-6 rounded-3xl border border-slate-200/80 dark:border-dark-750 shadow-xs text-center">
             <div class="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl mx-auto mb-3">
@@ -57,7 +57,7 @@
                     <i class="fas fa-chevron-down text-xs text-slate-400 transition-transform" :class="activeFaq === 1 ? 'rotate-180' : ''"></i>
                 </button>
                 <div x-show="activeFaq === 1" x-cloak class="p-4 bg-white dark:bg-dark-850 text-xs text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-dark-750">
-                    Each verified account is provisioned with multi-currency trading balances. Orders placed via the Trade Desk execute against direct liquidity feeds across the Nairobi Securities Exchange (NSE), New York Stock Exchange (NYSE), London Stock Exchange (LSE), Tokyo Stock Exchange (TSE), and Central Bank debt primary auctions.
+                    Each verified account is provisioned with multi-currency trading ledgers. Orders placed via the Trade Desk execute against live liquidity feeds across the Nairobi Securities Exchange (NSE), New York Stock Exchange (NYSE), London Stock Exchange (LSE), Tokyo Stock Exchange (TSE), and Central Bank debt primary auctions.
                 </div>
             </div>
 
@@ -69,7 +69,7 @@
                     <i class="fas fa-chevron-down text-xs text-slate-400 transition-transform" :class="activeFaq === 2 ? 'rotate-180' : ''"></i>
                 </button>
                 <div x-show="activeFaq === 2" x-cloak class="p-4 bg-white dark:bg-dark-850 text-xs text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-dark-750">
-                    Yes. Using the global Currency Selector in the top navigation bar or Preferences page, you can choose USD, KES, EUR, GBP, or JPY. All portfolio values, quotes, and order tickets update instantaneously with live exchange rates.
+                    Yes. Using the global Currency Selector in the top navigation bar or Settings page, you can choose USD, KES, EUR, GBP, or JPY. All portfolio values, quotes, and order tickets recompute instantaneously with live FX rates.
                 </div>
             </div>
 
@@ -81,20 +81,159 @@
                     <i class="fas fa-chevron-down text-xs text-slate-400 transition-transform" :class="activeFaq === 3 ? 'rotate-180' : ''"></i>
                 </button>
                 <div x-show="activeFaq === 3" x-cloak class="p-4 bg-white dark:bg-dark-850 text-xs text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-dark-750">
-                    Navigate to Watchlists to switch between your Primary Watchlist, Kenyan Blue Chips, Tech Titans, Treasury Bills, and Sovereign Bonds. You can also click the Heart icon on any stock card or table row across the platform to add or remove it from your active list.
+                    Navigate to Watchlists to track equities, indices, commodities, and sovereign debt. You can click the Heart icon on any asset card or table row across the platform to add or remove it dynamically.
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Contact Support Box -->
-    <div class="bg-gradient-to-br from-[#4169E1]/10 via-[#4169E1]/5 to-transparent p-6 sm:p-8 rounded-3xl border border-[#4169E1]/20 text-center">
-        <h4 class="font-black text-base text-slate-900 dark:text-white">Have a specific feature inquiry or question?</h4>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">Our institutional client support and brokerage desk is available to assist 24/7.</p>
-        <button @click="showToast('Support ticket initiated. A representative will contact you.')" class="px-6 py-3 rounded-full bg-[#4169E1] hover:bg-[#3457C9] text-white font-bold text-xs shadow-md shadow-[#4169E1]/25 transition-all">
-            <i class="far fa-envelope mr-1.5"></i> Open Help Ticket
-        </button>
+    <!-- Real Support Ticket Submission Desk -->
+    <div id="ticket-desk" class="bg-white dark:bg-dark-850 rounded-3xl border border-slate-200/80 dark:border-dark-750 p-6 md:p-8 shadow-xs"
+         x-data="supportDesk()">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+            <div>
+                <h3 class="text-base font-black text-slate-900 dark:text-white">Open a Help Ticket</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Submit an inquiry to our brokerage &amp; technical desk. Tickets receive a tracked reference ID immediately.</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-500 self-start">24/7 Desk Online</span>
+        </div>
+
+        <form @submit.prevent="submitTicket()" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="ticket_name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Your Name</label>
+                    <input type="text" id="ticket_name" x-model="form.name" required placeholder="Full Name"
+                           class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-dark-750 text-xs text-slate-900 dark:text-white outline-none focus:border-[#4169E1]">
+                </div>
+                <div>
+                    <label for="ticket_email" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Contact Email</label>
+                    <input type="email" id="ticket_email" x-model="form.email" required placeholder="you@example.com"
+                           class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-dark-750 text-xs text-slate-900 dark:text-white outline-none focus:border-[#4169E1]">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label for="ticket_category" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Category</label>
+                    <select id="ticket_category" x-model="form.category"
+                            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-dark-750 text-xs text-slate-900 dark:text-white outline-none focus:border-[#4169E1]">
+                        <option value="GENERAL">General Inquiry</option>
+                        <option value="TRADING">Order Execution &amp; Settlement</option>
+                        <option value="DEPOSITS">Deposits &amp; Withdrawals</option>
+                        <option value="KYC">KYC &amp; Compliance</option>
+                        <option value="API">REST API &amp; Technical</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="ticket_priority" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Priority</label>
+                    <select id="ticket_priority" x-model="form.priority"
+                            class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-dark-750 text-xs text-slate-900 dark:text-white outline-none focus:border-[#4169E1]">
+                        <option value="LOW">Low</option>
+                        <option value="NORMAL">Normal</option>
+                        <option value="HIGH">High</option>
+                        <option value="URGENT">Urgent</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="ticket_subject" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Subject</label>
+                    <input type="text" id="ticket_subject" x-model="form.subject" required placeholder="Brief summary"
+                           class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-dark-750 text-xs text-slate-900 dark:text-white outline-none focus:border-[#4169E1]">
+                </div>
+            </div>
+
+            <div>
+                <label for="ticket_message" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Message Details</label>
+                <textarea id="ticket_message" x-model="form.message" rows="4" required placeholder="Describe your question, order reference, or issue..."
+                          class="w-full px-4 py-3 rounded-xl bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-dark-750 text-xs text-slate-900 dark:text-white outline-none focus:border-[#4169E1]"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <p x-show="submittedRef" class="text-xs font-bold text-emerald-500">
+                    <i class="fas fa-circle-check mr-1"></i> Ticket logged: <span x-text="submittedRef"></span>
+                </p>
+                <p x-show="errorMsg" class="text-xs font-bold text-rose-500" x-text="errorMsg"></p>
+                <button type="submit" :disabled="submitting"
+                        class="ml-auto px-6 py-3 rounded-full bg-[#4169E1] hover:bg-[#3457C9] disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-[#4169E1]/25 transition-all cursor-pointer">
+                    <i class="far fa-paper-plane mr-1.5"></i>
+                    <span x-text="submitting ? 'Submitting...' : 'Submit Support Ticket'"></span>
+                </button>
+            </div>
+        </form>
+
+        {% if request.user.is_authenticated %}
+        <div class="mt-8 pt-6 border-t border-slate-100 dark:border-dark-800">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Your Submitted Tickets</h4>
+            {% if user_tickets %}
+            <div class="space-y-2.5">
+                {% for t in user_tickets %}
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-dark-900/60 border border-slate-200/80 dark:border-dark-750 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-mono font-bold text-[#4169E1]">{{ t.reference }}</span>
+                            <span class="text-xs font-bold text-slate-900 dark:text-white">{{ t.subject }}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ t.category }} &middot; {{ t.created_at|date:"M d, Y H:i" }}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase self-start sm:self-center
+                        {% if t.status == 'RESOLVED' or t.status == 'CLOSED' %}bg-emerald-500/15 text-emerald-500
+                        {% elif t.status == 'IN_PROGRESS' %}bg-amber-500/15 text-amber-500
+                        {% else %}bg-blue-500/15 text-blue-500{% endif %}">
+                        {{ t.get_status_display }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-400">You have not submitted any support tickets yet.</p>
+            {% endif %}
+        </div>
+        {% endif %}
     </div>
 
 </div>
+
+<script>
+function supportDesk() {
+    return {
+        submitting: false,
+        submittedRef: '',
+        errorMsg: '',
+        form: {
+            name: '{{ request.user.get_full_name|default:request.user.username|default:""|escapejs }}',
+            email: '{{ request.user.email|default:""|escapejs }}',
+            category: 'GENERAL',
+            priority: 'NORMAL',
+            subject: '',
+            message: ''
+        },
+        async submitTicket() {
+            this.submitting = true;
+            this.errorMsg = '';
+            this.submittedRef = '';
+            try {
+                const csrfMatch = document.cookie.match(/csrftoken=([^;]+)/);
+                const csrf = csrfMatch ? decodeURIComponent(csrfMatch[1]) : '';
+                const res = await fetch('/api/support/tickets/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                    body: JSON.stringify(this.form)
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    this.submittedRef = data.ticket.reference;
+                    this.form.subject = '';
+                    this.form.message = '';
+                    if (window.showToast) window.showToast('Support ticket ' + data.ticket.reference + ' submitted.');
+                } else {
+                    this.errorMsg = data.error || 'Could not submit ticket.';
+                }
+            } catch (e) {
+                this.errorMsg = 'Network error while submitting ticket.';
+            } finally {
+                this.submitting = false;
+            }
+        }
+    };
+}
+</script>
 {% endblock %}

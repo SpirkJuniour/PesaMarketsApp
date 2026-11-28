@@ -309,21 +309,43 @@
 <script>
     function newsDetailController() {
         return {
-            isBookmarked: false,
+            isBookmarked: {{ is_bookmarked|yesno:"true,false" }},
 
             shareArticle() {
                 if (navigator.clipboard) {
                     navigator.clipboard.writeText(window.location.href);
-                    alert("Article link copied to clipboard!");
+                    if (window.showToast) window.showToast("Article link copied to clipboard!");
                 } else {
                     prompt("Copy link to share:", window.location.href);
                 }
             },
 
-            bookmarkArticle() {
-                this.isBookmarked = !this.isBookmarked;
-                const status = this.isBookmarked ? "saved to" : "removed from";
-                alert(`Story ${status} your reading list.`);
+            async bookmarkArticle() {
+                try {
+                    const csrfMatch = document.cookie.match(/csrftoken=([^;]+)/);
+                    const csrf = csrfMatch ? decodeURIComponent(csrfMatch[1]) : '';
+                    const res = await fetch('/api/news/bookmark/', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                        body: JSON.stringify({
+                            story_id: {{ story.id }},
+                            title: '{{ story.title|escapejs }}',
+                            source: '{{ story.source|default:"PesaMarkets News"|escapejs }}',
+                            category: '{{ story.category|default:"MARKET"|escapejs }}'
+                        })
+                    });
+                    if (res.status === 401) {
+                        window.location.href = '{% url "login" %}?next=' + encodeURIComponent(window.location.pathname);
+                        return;
+                    }
+                    const data = await res.json();
+                    if (data.success) {
+                        this.isBookmarked = data.bookmarked;
+                        if (window.showToast) window.showToast(data.message);
+                    }
+                } catch (e) {
+                    if (window.showToast) window.showToast("Unable to update reading list right now.");
+                }
             }
         };
     }

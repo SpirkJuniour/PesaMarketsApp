@@ -508,8 +508,8 @@ class PesaMarketsTests(TestCase):
         self.assertIn("Bob Investor", home_res.content.decode('utf-8'))
         self.assertIn(reverse('logout'), home_res.content.decode('utf-8'))
 
-    def test_demo_accounts_login_without_otp_verification(self):
-        """Verify that demo accounts (admin and trader 'user') log in directly without requiring OTP verification."""
+    def test_only_staff_admin_logs_in_without_otp_and_non_admin_requires_otp(self):
+        """Verify that only staff/superuser admins bypass OTP while non-admin accounts (even named 'user') must verify OTP."""
         from django.contrib.auth.models import User
         from markets.models import OTPVerification
 
@@ -519,7 +519,7 @@ class PesaMarketsTests(TestCase):
             password='AdminSecretPassword123!'
         )
 
-        # 1. Login as admin -> directly logs in
+        # 1. Login as staff/superuser admin -> directly logs in
         login_res = self.client.post(reverse('login'), {
             'username': 'system_admin',
             'password': 'AdminSecretPassword123!'
@@ -529,19 +529,19 @@ class PesaMarketsTests(TestCase):
         self.assertFalse(OTPVerification.objects.filter(user=admin_user).exists())
         self.client.logout()
 
-        # 2. Login as demo trader 'user' -> directly logs in
-        demo_trader = User.objects.create_user(
+        # 2. Login as regular user (even if named 'user') -> requires OTP verification
+        regular_trader = User.objects.create_user(
             username='user',
-            email='demo_user@pesamarkets.com',
-            password='DemoPassword123!'
+            email='regular_user@pesamarkets.com',
+            password='TraderPassword123!'
         )
-        demo_login_res = self.client.post(reverse('login'), {
+        trader_login_res = self.client.post(reverse('login'), {
             'username': 'user',
-            'password': 'DemoPassword123!'
+            'password': 'TraderPassword123!'
         })
-        self.assertEqual(demo_login_res.status_code, 302)
-        self.assertEqual(demo_login_res.url, reverse('home'))
-        self.assertFalse(OTPVerification.objects.filter(user=demo_trader).exists())
+        self.assertEqual(trader_login_res.status_code, 302)
+        self.assertEqual(trader_login_res.url, reverse('verify_otp'))
+        self.assertTrue(OTPVerification.objects.filter(user=regular_trader, is_used=False).exists())
         self.client.logout()
 
     def test_registration_creates_user_and_initiates_otp(self):
@@ -3542,9 +3542,10 @@ class RegistrationAndSocialAuthTests(TestCase):
             self.assertIn(reverse('oauth_google'), content)
             self.assertIn(reverse('oauth_apple'), content)
 
-            # Modals point to their provider select account
-            self.assertIn(reverse('oauth_select_account', args=['google']), content)
-            self.assertIn(reverse('oauth_select_account', args=['apple']), content)
+            # Fake OAuth account picker modals and demo buttons are removed
+            self.assertNotIn('googleModalOpen', content)
+            self.assertNotIn('appleModalOpen', content)
+            self.assertNotIn('Quick Demo Profiles', content)
 
             # Facebook and SSO are strictly removed
             self.assertNotIn('Continue with Facebook', content)
@@ -3867,6 +3868,269 @@ class SessionsAndAuthenticationEvaluationTests(TestCase):
         trader.profile.refresh_from_db()
         self.assertTrue(trader.profile.is_pro)
         self.assertEqual(trader.profile.tier, 'Terminal Pro Tier')
+
+
+class ProductionLaunchAndFullAPITests(TestCase):
+    """Comprehensive verification for demo removal, secure admin credentials, new pages, and complete REST APIs."""
+
+    def setUp(self):
+        self.client = Client()
+        from django.core.management import call_command
+        call_command('seed_data', verbosity=0)
+
+    def test_no_demo_artifacts_or_demo_buttons_on_auth_and_settings_pages(self):
+        """Ensure Quick Demo Profiles, hardcoded demo credentials, replenish_funds, and placeholder.html are absent."""
+        login_html = self.client.get(reverse('login')).content.decode('utf-8')
+        self.assertNotIn('Quick Demo Profiles', login_html)
+        self.assertNotIn('pesa1234', login_html)
+        self.assertNotIn('admin1234', login_html)
+
+        settings_html = self.client.get(reverse('settings')).content.decode('utf-8')
+        self.assertNotIn('replenish_funds', settings_html)
+        self.assertNotIn('$25,000.00', settings_html)
+
+    def test_admin_credentials_module_and_seed_create_only_admin_user(self):
+        """Verify config.admin_credentials provisions staff/superuser admin safely without creating any demo users."""
+        from config.admin_credentials import get_admin_credentials
+
+        creds = get_admin_credentials()
+        admin_user = User.objects.get(username=creds['username'])
+        self.assertTrue(admin_user.is_superuser)
+        self.assertTrue(admin_user.is_staff)
+        self.assertFalse(User.objects.filter(username='user').exists())
+        self.assertFalse(User.objects.filter(username='admin').exclude(username=creds['username']).exists())
+
+    def test_public_registration_starts_with_zero_balance_and_sends_otp(self):
+        """Verify newly registered public traders start with $0.00 cash and must verify OTP."""
+        from decimal import Decimal
+        from markets.models import OTPVerification, Portfolio
+
+        res = self.client.post(reverse('register'), {
+            'first_name': 'Alice',
+            'last_name': 'Wanjiku',
+            'username': 'alice_public',
+            'email': 'alice.public@example.com',
+            'password': 'SecurePassword#2026',
+            'marketing_opt_in': 'on',
+        })
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(res.url, reverse('verify_otp'))
+
+        trader = User.objects.get(username='alice_public')
+        portfolio = Portfolio.objects.get(user=trader)
+        self.assertEqual(portfolio.cash_balance_usd, Decimal('0.00'))
+        self.assertEqual(trader.profile.cash_balance_usd, Decimal('0.00'))
+        self.assertTrue(OTPVerification.objects.filter(user=trader, is_used=False).exists())
+
+    def test_oauth_select_account_never_lists_existing_users_or_allows_admin_escalation(self):
+        """Verify OAuth selector exposes zero database accounts and blocks staff/superuser emails."""
+        from config.admin_credentials import get_admin_credentials
+
+        res_get = self.client.get(reverse('oauth_select_account', args=['google']))
+        self.assertEqual(res_get.status_code, 200)
+        self.assertEqual(res_get.context['available_accounts'], [])
+
+        admin_email = get_admin_credentials()['email']
+        res_post = self.client.post(reverse('oauth_select_account', args=['google']), {'email': admin_email})
+        self.assertEqual(res_post.status_code, 302)
+        self.assertEqual(res_post.url, reverse('login'))
+
+    def test_passwordless_otp_login_and_password_reset_flows(self):
+        """Verify passwordless 6-digit OTP sign-in and password reset flows end to end."""
+        from markets.models import OTPVerification
+
+        trader = User.objects.create_user(
+            username='flow_trader',
+            email='flow.trader@example.com',
+            password='OldPassword#123'
+        )
+
+        # Passwordless OTP sign-in request
+        res_otp_req = self.client.post(reverse('otp_login_request'), {'identifier': 'flow.trader@example.com'})
+        self.assertEqual(res_otp_req.status_code, 302)
+        self.assertEqual(res_otp_req.url, reverse('verify_otp'))
+        otp_login = OTPVerification.objects.filter(user=trader, purpose='login', is_used=False).latest('created_at')
+        res_verify = self.client.post(reverse('verify_otp'), {'otp_code': otp_login.otp_code})
+        self.assertEqual(res_verify.status_code, 302)
+        self.assertEqual(res_verify.url, reverse('home'))
+        self.client.logout()
+
+        # Password reset request & confirmation
+        res_forgot = self.client.post(reverse('forgot_password'), {'email': 'flow.trader@example.com'})
+        self.assertEqual(res_forgot.status_code, 302)
+        self.assertEqual(res_forgot.url, reverse('reset_password'))
+        otp_reset = OTPVerification.objects.filter(user=trader, purpose='password_reset', is_used=False).latest('created_at')
+        res_reset = self.client.post(reverse('reset_password'), {
+            'otp_code': otp_reset.otp_code,
+            'new_password': 'BrandNewPassword#2026',
+            'confirm_password': 'BrandNewPassword#2026',
+        })
+        self.assertEqual(res_reset.status_code, 302)
+        self.assertEqual(res_reset.url, reverse('login'))
+        trader.refresh_from_db()
+        self.assertTrue(trader.check_password('BrandNewPassword#2026'))
+
+    def test_legal_pages_api_docs_and_schema_endpoints(self):
+        """Verify /terms/, /privacy/, /api-docs/, /api/health/, and /api/schema/ return valid 200 responses."""
+        for route in ['terms', 'privacy', 'api_docs']:
+            res = self.client.get(reverse(route))
+            self.assertEqual(res.status_code, 200)
+
+        health_res = self.client.get(reverse('api_health'))
+        self.assertEqual(health_res.status_code, 200)
+        self.assertEqual(health_res.json()['status'], 'healthy')
+
+        schema_res = self.client.get(reverse('api_schema'))
+        self.assertEqual(schema_res.status_code, 200)
+        schema = schema_res.json()
+        self.assertIn('/api/orders/', schema['paths'])
+        self.assertIn('/api/portfolio/', schema['paths'])
+        self.assertIn('/api/support/tickets/', schema['paths'])
+
+    def test_public_market_data_rest_apis(self):
+        """Verify /api/markets/, /api/fx-rates/, /api/bonds/, and /api/dock/ return structured JSON payloads."""
+        res_markets = self.client.get(reverse('api_markets'))
+        self.assertEqual(res_markets.status_code, 200)
+        self.assertTrue(res_markets.json()['success'])
+        self.assertGreater(len(res_markets.json()['supported_markets']), 0)
+        self.assertGreater(len(res_markets.json()['assets']), 0)
+
+        res_fx = self.client.get(reverse('api_fx_rates'))
+        self.assertEqual(res_fx.status_code, 200)
+        self.assertIn('KES', res_fx.json()['rates'])
+
+        res_bonds = self.client.get(reverse('api_bonds_catalog'))
+        self.assertEqual(res_bonds.status_code, 200)
+        self.assertGreater(len(res_bonds.json()['tbills']) + len(res_bonds.json()['govt_bonds']), 0)
+
+        res_dock = self.client.get(reverse('api_dock'))
+        self.assertEqual(res_dock.status_code, 200)
+        self.assertIn('top_gainers', res_dock.json()['dock'])
+
+    def test_authenticated_portfolio_orders_limit_cancel_watchlist_profile_notifications_and_support(self):
+        """Exercise full authenticated REST API lifecycle: orders, limit cancel refund, watchlist, preferences, notifications, bookmarks, and admin ticket triage."""
+        from decimal import Decimal
+        from config.admin_credentials import get_admin_credentials
+        from markets.models import Portfolio, Order, SupportTicket, Notification
+
+        trader = User.objects.create_user(
+            username='api_trader',
+            email='api.trader@example.com',
+            password='ApiPassword#2026'
+        )
+        Portfolio.objects.filter(user=trader).update(cash_balance_usd=Decimal('10000.00'))
+        trader.profile.cash_balance_usd = Decimal('10000.00')
+        trader.profile.save()
+        self.client.force_login(trader)
+
+        # Portfolio & Transactions API
+        p_res = self.client.get(reverse('api_portfolio'))
+        self.assertEqual(p_res.status_code, 200)
+        self.assertEqual(p_res.json()['portfolio']['cash_balance_usd'], 10000.0)
+
+        tx_res = self.client.get(reverse('api_portfolio_transactions'))
+        self.assertEqual(tx_res.status_code, 200)
+        self.assertTrue(tx_res.json()['success'])
+
+        # Resting Limit Order creation & cancellation refund
+        res_limit = self.client.post(
+            reverse('api_trade_execute'),
+            data=json.dumps({
+                'symbol': 'AAPL',
+                'action': 'BUY',
+                'quantity': 2,
+                'order_type': 'LIMIT',
+                'limit_price': 10.00,
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(res_limit.status_code, 200)
+        order_ref = res_limit.json()['order_reference']
+        self.assertEqual(res_limit.json()['status'], 'PENDING')
+
+        orders_res = self.client.get(reverse('api_orders'))
+        self.assertEqual(orders_res.status_code, 200)
+        self.assertTrue(any(o['reference'] == order_ref for o in orders_res.json()['orders']))
+
+        cancel_res = self.client.post(reverse('api_order_cancel', args=[order_ref]))
+        self.assertEqual(cancel_res.status_code, 200)
+        self.assertEqual(Order.objects.get(reference=order_ref).status, 'CANCELLED')
+        self.assertEqual(Portfolio.objects.get(user=trader).cash_balance_usd, Decimal('10000.00'))
+
+        # Watchlist, Preferences, Profile KYC, News Bookmark APIs
+        wl_res = self.client.get(reverse('api_watchlist'))
+        self.assertEqual(wl_res.status_code, 200)
+
+        pref_res = self.client.post(
+            reverse('api_preferences'),
+            data=json.dumps({'preferred_currency': 'KES', 'notify_price_alerts': False}),
+            content_type='application/json',
+        )
+        self.assertEqual(pref_res.status_code, 200)
+        trader.profile.refresh_from_db()
+        self.assertEqual(trader.profile.preferred_currency, 'KES')
+        self.assertFalse(trader.profile.notify_price_alerts)
+
+        self.client.post(reverse('profile'), {
+            'action': 'submit_kyc',
+            'kyc_document_type': 'NATIONAL_ID',
+            'kyc_document_number': 'ID-98765432',
+        })
+        trader.profile.refresh_from_db()
+        self.assertEqual(trader.profile.kyc_document_number, 'ID-98765432')
+
+        prof_res = self.client.get(reverse('api_profile'))
+        self.assertEqual(prof_res.status_code, 200)
+        self.assertEqual(prof_res.json()['profile']['username'], 'api_trader')
+
+        bm_res = self.client.post(
+            reverse('api_news_bookmark'),
+            data=json.dumps({'story_id': 1, 'title': 'NSE Market Rally', 'source': 'PesaMarkets', 'category': 'EQUITIES'}),
+            content_type='application/json',
+        )
+        self.assertEqual(bm_res.status_code, 200)
+        self.assertTrue(bm_res.json()['bookmarked'])
+        self.assertEqual(self.client.get(reverse('api_news_bookmarks')).json()['count'], 1)
+
+        # Notifications API
+        notif_res = self.client.get(reverse('api_notifications'))
+        self.assertEqual(notif_res.status_code, 200)
+        self.assertGreater(notif_res.json()['unread_count'], 0)
+        self.assertEqual(self.client.post(reverse('api_notifications_read')).json()['unread_count'], 0)
+
+        # Support Tickets Submission & Admin Triage
+        t_res = self.client.post(
+            reverse('api_support_tickets'),
+            data=json.dumps({
+                'name': 'API Trader',
+                'email': 'api.trader@example.com',
+                'category': 'TRADING',
+                'priority': 'HIGH',
+                'subject': 'Limit order confirmation',
+                'message': 'Checking status of limit order cancellation.',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(t_res.status_code, 201)
+        ticket_id = SupportTicket.objects.latest('id').id
+
+        admin_creds = get_admin_credentials()
+        admin_user = User.objects.get(username=admin_creds['username'])
+        self.client.force_login(admin_user)
+
+        t_list = self.client.get(reverse('api_admin_tickets'))
+        self.assertEqual(t_list.status_code, 200)
+        self.assertGreaterEqual(t_list.json()['count'], 1)
+
+        t_act = self.client.post(
+            reverse('api_admin_ticket_action', args=[ticket_id]),
+            data=json.dumps({'status': 'RESOLVED', 'admin_notes': 'Verified and resolved.'}),
+            content_type='application/json',
+        )
+        self.assertEqual(t_act.status_code, 200)
+        self.assertEqual(SupportTicket.objects.get(id=ticket_id).status, 'RESOLVED')
+        self.assertTrue(Notification.objects.filter(user=trader, title__icontains='Support Ticket', message__icontains='Resolved').exists())
+
 
 
 

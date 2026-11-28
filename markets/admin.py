@@ -1,5 +1,9 @@
 from django.contrib import admin
-from .models import Market, Asset, UserProfile, OTPVerification, Portfolio, Order, Transaction, CashTransfer, Watchlist, EventReminder
+from .models import (
+    Market, Asset, UserProfile, OTPVerification, Portfolio,
+    Order, Transaction, CashTransfer, Watchlist, EventReminder,
+    Notification, SupportTicket, NewsBookmark
+)
 
 @admin.register(EventReminder)
 class EventReminderAdmin(admin.ModelAdmin):
@@ -58,3 +62,20 @@ class CashTransferAdmin(admin.ModelAdmin):
 class WatchlistAdmin(admin.ModelAdmin):
     list_display = ('name', 'user')
     search_fields = ('name', 'user__username')
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ('title', 'user', 'category', 'symbol', 'is_read', 'created_at')
+    list_filter = ('category', 'is_read')
+    search_fields = ('title', 'message', 'user__username', 'symbol')
+
+@admin.register(SupportTicket)
+class SupportTicketAdmin(admin.ModelAdmin):
+    list_display = ('reference', 'subject', 'email', 'category', 'priority', 'status', 'created_at')
+    list_filter = ('status', 'priority', 'category')
+    search_fields = ('reference', 'subject', 'email', 'name')
+
+@admin.register(NewsBookmark)
+class NewsBookmarkAdmin(admin.ModelAdmin):
+    list_display = ('user', 'story_id', 'title', 'source', 'created_at')
+    search_fields = ('user__username', 'title', 'source')

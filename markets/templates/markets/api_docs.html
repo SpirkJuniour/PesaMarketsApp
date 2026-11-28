@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6" x-data="apiDocsExplorer()" x-init="loadSchema()">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-dark-850 rounded-3xl border border-slate-200/80 dark:border-dark-750 p-6 sm:p-8 shadow-xs">
+        <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#4169E1]/10 text-[#4169E1] mb-2">
+                <i class="fas fa-code mr-1.5"></i> OpenAPI 3.0.3 &middot; Live Explorer
+            </span>
+            <h1 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                PesaMarkets REST API Documentation
+            </h1>
+            <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Complete JSON endpoints for live quotes, multi-currency FX rates, market intelligence, portfolio ledgers, order routing, watchlists, notifications, and support tickets.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a href="{% url 'api_schema' %}" target="_blank"
+               class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-dark-800 hover:bg-slate-200 dark:hover:bg-dark-750 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors">
+                <i class="fas fa-file-code mr-1.5 text-[#4169E1]"></i> View OpenAPI JSON
+            </a>
+            <button @click="testEndpoint('/api/health/', 'GET')"
+                    class="px-4 py-2 rounded-xl bg-[#4169E1] hover:bg-[#3457C9] text-white text-xs font-bold shadow-sm transition-colors cursor-pointer">
+                <i class="fas fa-heart-pulse mr-1.5"></i> Run Health Check
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Endpoints Directory -->
+        <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white dark:bg-dark-850 rounded-3xl border border-slate-200/80 dark:border-dark-750 p-5 shadow-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+                        Available Endpoints (<span x-text="filteredEndpoints.length"></span>)
+                    </h2>
+                    <input type="text" x-model="search" placeholder="Filter endpoints (e.g. /api/orders)..."
+                           class="w-full sm:w-64 px-3.5 py-2 text-xs rounded-xl bg-slate-50 dark:bg-dark-900 border border-slate-200 dark:border-dark-750 text-slate-900 dark:text-white outline-none focus:border-[#4169E1]">
+                </div>
+
+                <div class="space-y-2.5 max-h-[680px] overflow-y-auto pr-1">
+                    <template x-for="ep in filteredEndpoints" :key="ep.method + ep.path">
+                        <div class="p-3.5 rounded-2xl border border-slate-200/80 dark:border-dark-750 bg-slate-50/70 dark:bg-dark-900/50 hover:border-[#4169E1]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider"
+                                          :class="ep.method === 'GET' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-[#4169E1]/15 text-[#4169E1]'"
+                                          x-text="ep.method"></span>
+                                    <code class="text-xs font-mono font-bold text-slate-900 dark:text-white break-all" x-text="ep.path"></code>
+                                    <span x-show="ep.auth" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/10 text-amber-500">Auth Required</span>
+                                </div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" x-text="ep.summary"></p>
+                            </div>
+                            <button x-show="ep.method === 'GET' && !ep.path.includes('{')"
+                                    @click="testEndpoint(ep.path, ep.method)"
+                                    class="shrink-0 px-3 py-1.5 rounded-lg bg-white dark:bg-dark-850 border border-slate-200 dark:border-dark-700 hover:border-[#4169E1] text-[11px] font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer">
+                                Try GET <i class="fas fa-play ml-1 text-[9px] text-[#4169E1]"></i>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Response Console -->
+        <div class="lg:col-span-5 bg-white dark:bg-dark-850 rounded-3xl border border-slate-200/80 dark:border-dark-750 p-5 shadow-xs sticky top-24">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+                    <i class="fas fa-terminal mr-1.5 text-[#4169E1]"></i> Live Response Inspector
+                </h2>
+                <span x-show="responseStatus" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                      :class="responseStatus >= 200 && responseStatus < 300 ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'"
+                      x-text="'HTTP ' + responseStatus"></span>
+            </div>
+            <div class="text-xs font-mono text-slate-500 dark:text-slate-400 mb-2 truncate" x-text="activePath || 'Click Try GET on any endpoint to inspect JSON output'"></div>
+            <pre class="bg-[#0F1115] text-emerald-300 text-[11px] leading-relaxed font-mono p-4 rounded-2xl border border-slate-800 overflow-x-auto max-h-[540px] overflow-y-auto" x-text="responseBody"></pre>
+        </div>
+    </div>
+</div>
+
+<script>
+function apiDocsExplorer() {
+    return {
+        search: '',
+        endpoints: [],
+        activePath: '',
+        responseStatus: null,
+        responseBody: '{\n  "hint": "Select any GET endpoint or run Health Check to inspect live API output."\n}',
+        get filteredEndpoints() {
+            const q = this.search.trim().toLowerCase();
+            if (!q) return this.endpoints;
+            return this.endpoints.filter(e =>
+                e.path.toLowerCase().includes(q) ||
+                e.summary.toLowerCase().includes(q) ||
+                e.method.toLowerCase().includes(q)
+            );
+        },
+        async loadSchema() {
+            try {
+                const res = await fetch('/api/schema/');
+                const data = await res.json();
+                const list = [];
+                for (const [path, methods] of Object.entries(data.paths || {})) {
+                    for (const [method, meta] of Object.entries(methods)) {
+                        list.push({
+                            method: method.toUpperCase(),
+                            path: path,
+                            summary: meta.summary || '',
+                            auth: Boolean(meta.security && meta.security.length > 0),
+                        });
+                    }
+                }
+                this.endpoints = list;
+            } catch (err) {
+                this.responseBody = JSON.stringify({ error: 'Unable to load OpenAPI schema', details: String(err) }, null, 2);
+            }
+        },
+        async testEndpoint(path, method) {
+            this.activePath = method + ' ' + path;
+            this.responseStatus = null;
+            this.responseBody = 'Loading ' + path + '...';
+            try {
+                const res = await fetch(path, { method: method, headers: { 'Accept': 'application/json' } });
+                this.responseStatus = res.status;
+                const text = await res.text();
+                try {
+                    this.responseBody = JSON.stringify(JSON.parse(text), null, 2);
+                } catch {
+                    this.responseBody = text;
+                }
+            } catch (err) {
+                this.responseBody = JSON.stringify({ error: String(err) }, null, 2);
+            }
+        }
+    };
+}
+</script>
+{% endblock %}

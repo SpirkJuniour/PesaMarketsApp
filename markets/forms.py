@@ -226,7 +226,12 @@ class TraderRegistrationForm(forms.ModelForm):
             )
             profile.phone_number = phone
             profile.otp_enabled = True
+            profile.cash_balance_usd = Decimal('0.00')
             profile.save()
+            portfolio = Portfolio.objects.filter(user=user).first()
+            if portfolio:
+                portfolio.cash_balance_usd = Decimal('0.00')
+                portfolio.save(update_fields=['cash_balance_usd', 'updated_at'])
             user.profile = profile
         return user
 

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="bg-white dark:bg-dark-850 rounded-3xl border border-slate-200/80 dark:border-dark-750 p-6 sm:p-10 shadow-xs space-y-6">
+        <div class="border-b border-slate-200 dark:border-dark-750 pb-5">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#4169E1]/10 text-[#4169E1] mb-2">
+                <i class="fas fa-file-contract mr-1.5"></i> Legal Agreement
+            </span>
+            <h1 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                Terms &amp; Conditions of Service
+            </h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Effective Date: November 2026 &middot; PesaMarkets Financial Terminal Ltd.
+            </p>
+        </div>
+
+        <section class="space-y-2">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">1. Acceptance of Terms</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                By accessing or creating an account on PesaMarkets ("Platform"), you agree to be bound by these Terms &amp; Conditions, our Privacy &amp; Cookie Policy, and applicable securities regulations governing East African and global financial markets.
+            </p>
+        </section>
+
+        <section class="space-y-2">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">2. Account Eligibility &amp; KYC Verification</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Users must be at least 18 years of age and provide accurate identity and contact details. Two-factor authentication (6-digit email OTP) and Know-Your-Customer (KYC) document verification are required to safeguard client funds, API keys, and order routing privileges.
+            </p>
+        </section>
+
+        <section class="space-y-2">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">3. Order Execution, Limit Orders &amp; Settlement</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Market orders execute immediately at prevailing platform quotes. Resting limit and stop orders reserve required cash or inventory until matched or explicitly cancelled by the account holder via the Trade Desk, Portfolio ledger, or REST API. Treasury Bills and Sovereign Bonds follow primary Central Bank auction coupon schedules.
+            </p>
+        </section>
+
+        <section class="space-y-2">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">4. Multi-Currency Ledgers &amp; Funding</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                All newly registered public accounts open with a verified $0.00 balance. Deposits and withdrawals via M-Pesa STK, EFT/ACH, and wire channels are recorded transparently in your immutable cash ledger in USD or converted using live FX mid-rates.
+            </p>
+        </section>
+
+        <section class="space-y-2">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">5. Market Data &amp; API Usage</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Market quotes, fundamental filings, and REST endpoints documented at <a href="{% url 'api_docs' %}" class="text-[#4169E1] hover:underline font-semibold">/api-docs/</a> are provided for informational and portfolio management purposes. Automated scraping outside documented endpoints or credential sharing is strictly prohibited.
+            </p>
+        </section>
+
+        <section class="space-y-2">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">6. Contact &amp; Dispute Resolution</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Questions regarding account governance or trade settlement may be submitted directly through the <a href="{% url 'support' %}" class="text-[#4169E1] hover:underline font-semibold">Support Desk</a>.
+            </p>
+        </section>
+    </div>
+</div>
+{% endblock %}
