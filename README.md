@@ -1,56 +1,46 @@
-# PesaMarkets — Financial Terminal & Trading REST API Platform
-
-PesaMarkets is a Django-based multi-asset financial intelligence terminal, portfolio management platform, and OpenAPI-documented REST API service covering the Nairobi Securities Exchange (NSE), global equity exchanges, commodities, Treasury Bills, and Sovereign Bonds.
-
----
-
-## Core Capabilities
-
-- **Multi-Market Intelligence & Live Quotes**
-  - Track **99 seeded instruments across 13 markets** (equities, indices, commodities, T-Bills, and sovereign debt) with live FX conversions (`USD`, `KES`, `EUR`, `GBP`, `JPY`).
-  - Integrated Market Dock featuring live **Quote Lookup**, **Top Gainers / Losers / Most Active**, Watchlist toggles, **Economic Calendar Reminders**, and **Upcoming / Reported Earnings Filings** (with PDF/Excel/CSV regulatory filing exports).
-- **Order Execution & Multi-Currency Portfolio Ledger**
-  - Place **Market, Limit, and Stop** buy/sell orders (`POST /api/trade/execute/`) and purchase sovereign bonds & T-Bills (`POST /api/bonds/buy/`).
-  - Resting `PENDING` limit/stop orders reserve required funds/holdings and support cancellation with automatic balance refunds (`POST /api/orders/<reference>/cancel/`).
-  - Multi-channel cash transfers (`M-PESA`, `BANK_TRANSFER`, `CARD`) recorded in the immutable ledger (`POST /api/portfolio/transfer/`).
-  - New public trader accounts open with a verified **`$0.00` balance**.
-- **Authentication, Security & KYC Compliance**
-  - Mandatory **6-digit OTP Two-Factor Verification** for regular trader accounts (`/verify-otp/`), passwordless OTP sign-in (`/login/otp/`), and OTP-verified password reset (`/forgot-password/`, `/reset-password/`).
-  - Google & Apple OAuth 2.0 integration hooks (`/auth/google/`, `/auth/apple/`).
-  - Investor KYC document submission (`NATIONAL_ID`, `PASSPORT`, `DRIVING_LICENSE`) on `/profile/` with administrator verification in `/admin-dashboard/`.
-- **Real-Time Notifications, News & Support Desk**
-  - Live notification bell backed by `Notification` records (`/api/notifications/`, `/api/notifications/read/`).
-  - Financial news intelligence with persistent article bookmarking (`/api/news/bookmark/`, `/api/news/bookmarks/`).
-  - Support ticket submission and admin triage workflow (`/support/`, `/api/support/tickets/`, `/api/admin/tickets/`).
-- **Interactive REST API & OpenAPI 3.0.3 Explorer**
-  - Interactive in-browser API explorer at `/api-docs/` powered by `/api/schema/`.
-
----
-
-## Technology Stack
-
-- **Backend**: Django `6.1.3`, ASGI/WSGI (`asgiref==3.13.0`), SQLite (default local)
-- **Frontend**: Django Templates, Tailwind CSS, Alpine.js, Chart.js, FontAwesome
-- **Static Serving**: WhiteNoise (`whitenoise==6.12.0`)
-- **Reporting & Parsing**: ReportLab (`5.1.2`), OpenPyXL (`3.1.5`), Feedparser (`6.0.14`), Pillow (`13.0.0`)
-
----
-
-## Project Structure
-
-```text
+PesaMarkets Financial Terminal & Trading REST API Platform
+PesaMarkets is an institutional-grade financial intelligence terminal, multi-currency portfolio management platform, and OpenAPI-documented REST API service. Engineered with Django, it bridges East African capital markets—including the Nairobi Securities Exchange (NSE), Treasury Bills, and Sovereign Bonds—with global equity exchanges, indices, and commodities.
+Table of Contents
+ * Core Capabilities
+ * Architecture & Project Structure
+ * Technology Stack
+ * Quickstart & Local Setup
+ * Environment Configuration
+ * Web Routes & REST API Reference
+ * Testing & Verification
+ * Security Best Practices
+Core Capabilities
+1. Multi-Market Intelligence & Live Quotes
+ * Cross-Asset Coverage: Track 99 seeded instruments across 13 global and regional markets (equities, indices, commodities, T-Bills, and sovereign debt) with real-time FX conversions (USD, KES, EUR, GBP, JPY).
+ * Integrated Market Dock: Live Quote Lookup, Top Gainers / Losers / Most Active screeners, interactive Watchlists, Economic Calendar Reminders, and Earnings Filings with one-click regulatory exports (PDF, XLSX, CSV).
+2. Order Execution & Multi-Currency Ledger
+ * Order Engine: Execute Market, Limit, and Stop buy/sell orders (POST /api/trade/execute/) alongside primary/secondary purchases of sovereign bonds and T-Bills (POST /api/bonds/buy/).
+ * Escrow & Refund Mechanics: Resting PENDING limit/stop orders automatically reserve required funds or holdings and release/refund balances immediately upon cancellation (POST /api/orders/<reference>/cancel/).
+ * Immutable Cash Ledger: Process multi-channel deposits and withdrawals (M-PESA, BANK_TRANSFER, CARD) recorded in an auditable transaction ledger (POST /api/portfolio/transfer/). Public trader accounts initialize with a verified $0.00 balance.
+3. Authentication, Security & KYC Compliance
+ * Multi-Factor & Passwordless Auth: Mandatory 6-digit OTP Two-Factor Verification (/verify-otp/), passwordless OTP sign-in (/login/otp/), and OTP-verified password recovery (/forgot-password/, /reset-password/).
+ * Social OAuth 2.0: Pre-wired integration hooks for Google (/auth/google/) and Apple (/auth/apple/).
+ * KYC Onboarding: Investor identity document submission (NATIONAL_ID, PASSPORT, DRIVING_LICENSE) on /profile/ with administrative review and approval workflows in /admin-dashboard/.
+4. Real-Time Alerts, News Intelligence & Support Desk
+ * Notification Engine: Real-time in-app alerts backed by persistent Notification records (/api/notifications/).
+ * Market News & Bookmarks: Aggregated financial news feeds with persistent user bookmarking (/api/news/bookmarks/).
+ * Support Triage: End-to-end support ticket creation and administrative triage workflow (/support/, /api/admin/tickets/).
+5. Interactive REST API & OpenAPI 3.0.3 Explorer
+ * Self-Documenting API: Full OpenAPI 3.0.3 specification served at /api/schema/ with an interactive in-browser testing console at /api-docs/.
+Architecture & Project Structure
+PesaMarkets separates presentation, business logic, and external integrations into dedicated service modules inside the markets application:
 PesaMarketsApp/
 ├── config/
 │   ├── admin_credentials.py   # Owner-protected admin credential loader (reads .env)
 │   ├── settings.py            # Django & security configuration (.env auto-loaded)
-│   ├── urls.py                # Root URL routing & error handlers
-│   └── wsgi.py / asgi.py
+│   ├── urls.py                # Root URL routing & custom error handlers
+│   └── wsgi.py / asgi.py      # WSGI/ASGI entrypoints
 ├── markets/
 │   ├── management/commands/
-│   │   ├── seed_data.py       # Seeds 99 assets across 13 markets + admin account
-│   │   └── test_email.py      # SMTP verification command
+│   │   ├── seed_data.py       # Seeds 99 instruments across 13 markets + admin account
+│   │   └── test_email.py      # SMTP configuration diagnostic command
 │   ├── migrations/            # Database schema migrations (0001..0012)
-│   ├── services/
+│   ├── services/              # Encapsulated domain & integration logic
 │   │   ├── dock_service.py
 │   │   ├── earnings_service.py
 │   │   ├── events_service.py
@@ -58,96 +48,94 @@ PesaMarketsApp/
 │   │   ├── market_data_service.py
 │   │   ├── news_service.py
 │   │   └── notification_service.py
-│   ├── templates/markets/     # Auth, dashboard, portfolio, legal & API docs views
-│   ├── admin.py
-│   ├── forms.py
-│   ├── models.py
+│   ├── templates/markets/     # Auth, terminal, portfolio, legal & API docs views
+│   ├── admin.py               # Django admin registrations
+│   ├── forms.py               # Input validation & KYC upload forms
+│   ├── models.py              # Core financial, ledger, order & compliance models
 │   ├── tests.py               # 121 automated integration & unit tests
-│   ├── urls.py
-│   └── views.py
-├── templates/base.html        # App shell, navigation, notifications & admin modal
-├── .env.example               # Environment configuration template
+│   ├── urls.py                # Web & REST API route definitions
+│   └── views.py               # Request handlers & REST endpoints
+├── templates/
+│   └── base.html              # Master UI shell, navigation, notifications & modals
+├── .env.example               # Environment variable template
 ├── requirements.txt           # Pinned Python dependencies
 └── manage.py
-```
 
----
-
-## Local Setup & Installation
-
-### 1. Create Virtual Environment & Install Dependencies
-```bash
+Technology Stack
+| Layer | Technologies |
+|---|---|
+| Backend & Runtime | Python 3.11+, Django 6.1.3, ASGI/WSGI (asgiref==3.13.0) |
+| Database | SQLite (default local development; PostgreSQL-ready) |
+| Frontend UI | Django Templates, Tailwind CSS, Alpine.js, Chart.js, FontAwesome |
+| Static Assets | WhiteNoise (whitenoise==6.12.0) |
+| Reporting & Media | ReportLab (5.1.2), OpenPyXL (3.1.5), Feedparser (6.0.14), Pillow (13.0.0) |
+Quickstart & Local Setup
+1. Clone & Initialize Virtual Environment
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+pip install --upgrade pip
 pip install -r requirements.txt
-```
 
-### 2. Configure Environment Variables (`.env`)
-Copy `.env.example` to `.env` and lock down file permissions:
-```bash
+2. Configure Environment Variables
 cp .env.example .env
 chmod 600 .env config/admin_credentials.py
-```
 
-Fill in required values inside `.env`:
-- `SECRET_KEY` — Strong random Django secret key
-- `PESA_ADMIN_USERNAME`, `PESA_ADMIN_EMAIL`, `PESA_ADMIN_PASSWORD` — Master administrator credentials loaded exclusively by `config/admin_credentials.py`
-- Optional integrations: SMTP (`EMAIL_HOST*`), SMS (`TWILIO_*` / `AFRICASTALKING_*`), OAuth (`GOOGLE_CLIENT_*` / `APPLE_CLIENT_*`), Market Data (`FINNHUB_API_KEY`, `ALPHA_VANTAGE_API_KEY`)
+(See Environment Configuration below for required keys.)
+3. Initialize Database & Seed Market Data
+python manage.py migrate
+python manage.py seed_data
+python manage.py collectstatic --noinput
 
-> **Security Note**: `.env` and `db.sqlite3` are git-ignored and must never be committed. Admin credentials are read strictly at runtime from `.env` via `config/admin_credentials.py`.
+4. Launch Development Server
+python manage.py runserver
 
-### 3. Apply Migrations, Seed Market Data & Collect Static Assets
-```bash
-.venv/bin/python manage.py migrate
-.venv/bin/python manage.py seed_data
-.venv/bin/python manage.py collectstatic --noinput
-```
+ * Web Terminal: http://127.0.0.1:8000/
+ * Interactive API Explorer: http://127.0.0.1:8000/api-docs/
+Environment Configuration
+Update .env with your environment-specific secrets before running seed_data:
+| Variable Group | Keys | Requirement | Description |
+|---|---|---|---|
+| Core Security | SECRET_KEY | Required | Cryptographically random Django secret key |
+| Master Admin | PESA_ADMIN_USERNAME, PESA_ADMIN_EMAIL, PESA_ADMIN_PASSWORD | Required | Loaded exclusively at runtime by config/admin_credentials.py |
+| Email (SMTP) | EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD | Optional | Required for live OTP emails (verify via manage.py test_email) |
+| SMS Gateways | TWILIO_* or AFRICASTALKING_* | Optional | SMS OTP delivery providers |
+| Social OAuth | GOOGLE_CLIENT_*, APPLE_CLIENT_* | Optional | OAuth 2.0 client credentials |
+| Market Feeds | FINNHUB_API_KEY, ALPHA_VANTAGE_API_KEY | Optional | External live market quote providers |
+Web Routes & REST API Reference
+Primary Web Routes
+| Module | Routes |
+|---|---|
+| Market Intelligence | / (Dashboard), /markets/, /asset/<symbol>/, /terminal/ (Terminal Pro) |
+| Trading & Portfolio | /trade/, /portfolio/, /watchlist/, /bonds/ |
+| Research & Filings | /news/, /earnings/, /events/ |
+| Account & Compliance | /profile/ (KYC), /settings/, /support/ |
+| Authentication | /login/, /login/otp/, /verify-otp/, /register/, /forgot-password/, /reset-password/ |
+| Governance & Docs | /terms/, /privacy/, /api-docs/, /admin-dashboard/ |
+REST API Endpoints (OpenAPI 3.0.3 at /api/schema/)
+| Domain | Method | Endpoints | Access Level |
+|---|---|---|---|
+| System & Schema | GET | /api/health/, /api/schema/ | Public |
+| Market Data | GET | /api/markets/, /api/fx-rates/, /api/bonds/, /api/dock/, /api/search/, /api/quote/<symbol>/, /api/terminal/<symbol>/, /api/markets/top50/ | Public |
+| Research & Calendar | GET | /api/news/, /api/earnings/, /api/events/, /api/events/my-reminders/ | Public |
+| Tools & Reminders | POST | /api/events/remind/, /api/markets/rebalance/ | Public |
+| Trading & Orders | GET | /api/orders/ | Authenticated |
+| Trading & Orders | POST | /api/trade/execute/, /api/bonds/buy/, /api/orders/<reference>/cancel/ | Authenticated |
+| Portfolio & Ledger | GET | /api/portfolio/, /api/portfolio/transactions/ | Authenticated |
+| Portfolio & Ledger | POST | /api/portfolio/transfer/ | Authenticated |
+| Watchlist & Bookmarks | GET, POST | /api/watchlist/, /api/watchlist/toggle/, /api/news/bookmarks/, /api/news/bookmark/ | Authenticated |
+| Account & Support | GET, POST | /api/profile/, /api/preferences/, /api/notifications/, /api/notifications/read/, /api/support/tickets/, /api/subscription/upgrade/ | Authenticated (Public POST on tickets) |
+| Admin Moderation | GET, POST | /api/admin/users/, /api/admin/users/<id>/action/, /api/admin/tickets/, /api/admin/tickets/<id>/action/ | Staff / Superuser |
+Testing & Verification
+Run Django system checks, migration consistency checks, and the full automated test suite:
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test markets --verbosity=1
 
-### 4. Start the Development Server
-```bash
-.venv/bin/python manage.py runserver
-```
-
-Visit `http://127.0.0.1:8000/` (and `http://127.0.0.1:8000/api-docs/` for interactive REST API docs).
-
----
-
-## Web Routes & REST API Overview
-
-### Key Web Pages
-- `/` — Market Dashboard & Intelligence Feed
-- `/markets/`, `/asset/<symbol>/`, `/terminal/` — Market Browser, Asset Detail & Terminal Pro
-- `/trade/`, `/portfolio/`, `/watchlist/`, `/bonds/` — Execution Desk, Holdings Ledger, Watchlists & Fixed Income
-- `/news/`, `/earnings/`, `/events/` — Market News, Regulatory Filings & Economic Calendar
-- `/profile/`, `/settings/`, `/support/` — KYC Profile, Preferences & Support Desk
-- `/login/`, `/login/otp/`, `/verify-otp/`, `/register/`, `/forgot-password/`, `/reset-password/`
-- `/terms/`, `/privacy/`, `/api-docs/`, `/admin-dashboard/`
-
-### REST API Endpoints (`OpenAPI 3.0.3` at `/api/schema/`)
-
-| Category | Method | Endpoint | Auth Required |
-| :--- | :--- | :--- | :--- |
-| **System & Schema** | `GET` | `/api/health/`, `/api/schema/` | No |
-| **Market Data** | `GET` | `/api/markets/`, `/api/fx-rates/`, `/api/bonds/`, `/api/dock/`, `/api/search/`, `/api/quote/<symbol>/`, `/api/terminal/<symbol>/`, `/api/markets/top50/` | No |
-| **News, Earnings, Events** | `GET` | `/api/news/`, `/api/earnings/`, `/api/events/`, `/api/events/my-reminders/` | No |
-| **Event Reminders & Rebalance** | `POST` | `/api/events/remind/`, `/api/markets/rebalance/` | No |
-| **Trading & Orders** | `GET` | `/api/orders/` | Yes |
-| **Trading & Orders** | `POST` | `/api/trade/execute/`, `/api/bonds/buy/`, `/api/orders/<reference>/cancel/` | Yes |
-| **Portfolio & Cash Ledger** | `GET` | `/api/portfolio/`, `/api/portfolio/transactions/` | Yes |
-| **Portfolio & Cash Ledger** | `POST` | `/api/portfolio/transfer/` | Yes |
-| **Watchlist & Bookmarks** | `GET` / `POST` | `/api/watchlist/`, `/api/watchlist/toggle/`, `/api/news/bookmarks/`, `/api/news/bookmark/` | Yes |
-| **Account, Alerts & Support** | `GET` / `POST` | `/api/profile/`, `/api/preferences/`, `/api/notifications/`, `/api/notifications/read/`, `/api/support/tickets/`, `/api/subscription/upgrade/` | Yes (`POST /api/support/tickets/` allows public submissions) |
-| **Admin Triage** | `GET` / `POST` | `/api/admin/users/`, `/api/admin/users/<id>/action/`, `/api/admin/tickets/`, `/api/admin/tickets/<id>/action/` | Staff / Superuser |
-
----
-
-## Testing & Verification
-
-Run Django checks and the full automated test suite:
-```bash
-.venv/bin/python manage.py check
-.venv/bin/python manage.py makemigrations --check --dry-run
-.venv/bin/python manage.py test markets --verbosity=1
-```
-
-All **121 tests** verify authentication, 2FA/OTP security, OAuth flows, order matching/cancellation refunds, multi-currency cash transfers, KYC compliance, live REST API contracts, legal/API documentation pages, and admin moderation workflows.
+The 121 automated unit and integration tests cover:
+ * Security & Auth: 2FA/OTP generation and verification, passwordless login, password resets, and OAuth hooks.
+ * Order Matching & Ledger: Market/Limit/Stop execution, fund/asset reservation, cancellation refunds, and multi-currency transfers.
+ * Compliance & API Contracts: KYC document workflows, OpenAPI schema integrity, regulatory export generation, and admin moderation actions.
+Security Best Practices
+ * Secrets Management: .env and db.sqlite3 are strictly git-ignored. Never commit credentials, API keys, or local database snapshots to version control.
+ * Admin Isolation: Master administrator credentials are never hardcoded in migrations or settings; they are injected exclusively at runtime via config/admin_credentials.py.
+ * Production Hardening: Before deploying to a live environment, set DEBUG=False, configure ALLOWED_HOSTS, enforce HTTPS/HSTS headers, and migrate from SQLite to a managed PostgreSQL instance.
