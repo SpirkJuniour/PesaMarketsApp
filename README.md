@@ -1,4 +1,11 @@
 # PesaMarkets Financial Terminal & Trading REST API Platform
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)
+![Django](https://img.shields.io/badge/Django-6.1.3-092E20?style=flat-square&logo=django&logoColor=white)
+![HTML5](https://img.shields.io/badge/HTML5-Templates-E34F26?style=flat-square&logo=html5&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v3-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES2023+-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![Alpine.js](https://img.shields.io/badge/Alpine.js-3.x-8BC0D0?style=flat-square&logo=alpine.js&logoColor=black)
+![SQLite](https://img.shields.io/badge/SQLite-3.x-003B57?style=flat-square&logo=sqlite&logoColor=white)
 
 PesaMarkets is a Django-based multi-asset financial intelligence terminal, portfolio management platform, and OpenAPI-documented REST API service covering the Nairobi Securities Exchange (NSE), global equity exchanges, commodities, Treasury Bills, and Sovereign Bonds.
 
@@ -28,14 +35,10 @@ PesaMarkets is a Django-based multi-asset financial intelligence terminal, portf
 ---
 
 ## Technology Stack
-
-![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)
-![Django](https://img.shields.io/badge/Django-6.1.3-092E20?style=flat-square&logo=django&logoColor=white)
-![HTML5](https://img.shields.io/badge/HTML5-Templates-E34F26?style=flat-square&logo=html5&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v3-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-ES2023+-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
-![Alpine.js](https://img.shields.io/badge/Alpine.js-3.x-8BC0D0?style=flat-square&logo=alpine.js&logoColor=black)
-![SQLite](https://img.shields.io/badge/SQLite-3.x-003B57?style=flat-square&logo=sqlite&logoColor=white)
+- **Backend**: Django `6.1.3`, ASGI/WSGI (`asgiref==3.13.0`), SQLite (default local)
+- **Frontend**: Django Templates, Tailwind CSS, Alpine.js, Chart.js, FontAwesome
+- **Static Serving**: WhiteNoise (`whitenoise==6.12.0`)
+- **Reporting & Parsing**: ReportLab (`5.1.2`), OpenPyXL (`3.1.5`), Feedparser (`6.0.14`), Pillow (`13.0.0`)
 
 ---
 
